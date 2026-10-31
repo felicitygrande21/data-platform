@@ -15,8 +15,8 @@ const routes = [
   {
     path: '/clientform',
     name: 'clientform',
-    // only authenticated users can create clients
-    meta: { requiresAuth: true },
+    // only authenticated editors can create clients
+    meta: { requiresAuth: true, requiresEditor: true },
     component: () => import('../views/clientform.vue')
   },
   {
@@ -34,7 +34,7 @@ const routes = [
   {
     path: '/eventform',
     name: 'eventform',
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, requiresEditor: true },
     component: () => import('../views/eventform.vue')
   },
   {
@@ -52,7 +52,7 @@ const routes = [
   {
     path: '/serviceform',
     name: 'serviceform',
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, requiresEditor: true },
     component: () => import('../views/serviceform.vue')
   },
   {
@@ -83,7 +83,10 @@ router.beforeEach((to) => {
       query: { redirect: to.fullPath },
     }
   }
+  // only editors can open the create/edit form pages
+  if (to.meta.requiresEditor && store.role !== 'editor') {
+    return { path: '/' }
+  }
 })
 
 export default router
-
