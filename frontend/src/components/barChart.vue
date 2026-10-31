@@ -4,6 +4,10 @@
   </div>
 </template>
 
+
+// Migrated Chart.js component from Options API to Composition API.
+// Replaced props with defineProps() and mounted() with onMounted().
+// Uses watch() to update chart data and onBeforeUnmount() for cleanup.
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Chart, registerables, Colors } from 'chart.js'

@@ -124,11 +124,14 @@
   </main>
 </template>
 
+// Migrated dashboard from Options API to Composition API.
+// Replaced data() with ref() for dashboard data and loading states.
+// Replaced mounted() with onMounted() to load attendance and ZIP code data.
 <script setup>
 import { ref, onMounted } from 'vue'
 import AttendanceChart from '../components/barChart.vue'
 import ZipChart from '../components/donutZipChart.vue'
-import { getAttendnace, getClientsByZipCode } from '../api/api'
+import { getAttendance, getClientsByZipCode } from '../api/api'
 
 const recentEvents = ref ([])
 const zips = ref ([])

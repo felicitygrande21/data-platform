@@ -31,6 +31,9 @@
     </div>
 </template>
 
+// Migrated from Options API to Composition API using script setup.
+// Replaced data() with ref() for username and password.
+// Uses the Pinia store for user authentication.
 <script setup>
 import { ref } from 'vue'
 import { useLoggedInUserStore } from '../store/loggedInUser'

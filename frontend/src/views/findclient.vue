@@ -95,6 +95,10 @@
   </main>
 </template>
 
+
+// Migrated from Options API to Composition API.
+// Replaced data() with ref() to manage client search information.
+// Replaced mounted() with onMounted() and methods with regular functions.
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getClients, searchClients } from '../api/api'

@@ -89,6 +89,9 @@
   </main>
 </template>
 
+// Migrated from Options API to Composition API using script setup.
+// Replaced data() with ref() for the organization name.
+// Replaced created() with onMounted() and uses Pinia for authentication state.
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useLoggedInUserStore } from './store/loggedInUser'

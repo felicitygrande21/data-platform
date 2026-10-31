@@ -231,6 +231,9 @@
   </main>
 </template>
 
+// Migrated from Options API to Composition API.
+// Uses reactive() and ref() instead of data() for client and event information.
+// Replaced mounted() with onMounted() and methods with regular functions.
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

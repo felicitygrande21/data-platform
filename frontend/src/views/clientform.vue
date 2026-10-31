@@ -175,6 +175,9 @@
   </main>
 </template>
 
+// Migrated from Options API to Composition API.
+// Replaced data() with reactive() to manage client information.
+// Moved Vuelidate rules into setup and replaced methods with regular functions.
 <script setup>
 import { reactive } from 'vue'
 import { useRouter } from 'vue-router'

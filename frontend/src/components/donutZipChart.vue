@@ -4,6 +4,10 @@
   </div>
 </template>
 
+
+// Migrated doughnut chart from Options API to Composition API.
+// Uses defineProps() for chart data and onMounted() to create the chart.
+// Added watch() for data updates and onBeforeUnmount() to destroy the chart.
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Chart, registerables } from 'chart.js'
