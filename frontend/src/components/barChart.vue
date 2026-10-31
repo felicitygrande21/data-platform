@@ -4,61 +4,88 @@
   </div>
 </template>
 
-<script>
-import { Chart, registerables } from 'chart.js'
-import { Colors } from 'chart.js';
+<script setup>
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { Chart, registerables, Colors } from 'chart.js'
 
 Chart.register(...registerables)
-Chart.register(Colors);
+Chart.register(Colors)
 
-export default {
-  props: {
-    label: {
-      type: Array
-    },
-    chartData: {
-      type: Array
-    }
+const props = defineProps({
+  label: {
+    type: Array,
+    default: () => []
   },
-  async mounted() {
-    await new Chart(this.$refs.attendanceChart, {
-      type: 'bar',
-      data: {
-        labels: this.label,
-        datasets: [
-          {
-            borderWidth: 1,
-            data: this.chartData
-          }
-        ]
-      },
-      options: {
-        scales: {
-          y: {
-            ticks: {
-              stepSize: 1
-            }
-          },
-          x: {
-            gridLines: {
-              display: false
-            }
-          }
-        },
-        plugins: {
-          legend: {
-            display: false
-          },
-          title: {
-            display: true,
-            text: 'Attendance Chart'
-          }
-        },
-        responsive: true,
-        maintainAspectRatio: true
-      }
-    })
+  chartData: {
+    type: Array,
+    default: () => []
   }
+})
+const attendanceChart = ref(null)
+let chart = null
+
+function createChart() {
+  if (!attendanceChart.value) return
+
+  chart = new Chart(attendanceChart.value, {
+    type: 'bar',
+    data: {
+      labels: props.label,
+      datasets: [
+        {
+          borderWidth: 1,
+          data: props.chartData
+        }
+      ]
+    },
+    options: {
+      scales: {
+        y: {
+          ticks: {
+            stepSize: 1
+          }
+        },
+        x: {
+          grid: {
+            display: false
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          display: false
+        },
+        title: {
+          display: true,
+          text: 'Attendance Chart'
+        }
+      },
+      responsive: true,
+      maintainAspectRatio: true
+    }
+  })
 }
+
+onMounted(() => {
+  createChart()
+})
+
+watch(
+  () => [props.label, props.chartData],
+  () => {
+    if (chart) {
+      chart.data.labels = props.label
+      chart.data.datasets[0].data = props.chartData
+      chart.update()
+    }
+  }
+)
+
+onBeforeUnmount(() => {
+  if (chart) {
+    chart.destroy()
+    chart = null
+  }
+})
 </script>
 
