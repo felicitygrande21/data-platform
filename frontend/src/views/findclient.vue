@@ -68,43 +68,28 @@
       </div>
       <!--Table showing list of Clients-->
       <div class="flex flex-col col-span-2">
-        <table class="min-w-full shadow-md rounded">
-          <thead class="bg-gray-50 text-xl">
-            <tr>
-              <th class="p-4 text-left">Name</th>
-              <th class="p-4 text-left">Phone number</th>
-              <th class="p-4 text-left">City</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-300">
-            <tr @click="$router.push({ name: 'clientdetails', params: { id: client._id } })" v-for="client in clients"
-              :key="client._id" class="cursor-pointer" :class="{ 'hoverRow': hoverId === client._id }"
-              @mouseenter="hoverId = client._id" @mouseleave="hoverId = null">
-              <td class="p-2 text-left">
-                {{ client.firstName + ' ' + client.lastName }}
-              </td>
-              <td class="p-2 text-left">
-                {{ client.phoneNumber.primary }}
-              </td>
-              <td class="p-2 text-left">{{ client.address.city }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable
+          :columns="columns"
+          :rows="clients ?? []"
+          @row-click="openClient"
+        />
       </div>
     </div>
   </main>
 </template>
 
-
+<script setup>
 // Migrated from Options API to Composition API.
 // Replaced data() with ref() to manage client search information.
 // Replaced mounted() with onMounted() and methods with regular functions.
-<script setup>
 import { ref, onMounted } from 'vue'
 import { getClients, searchClients } from '../api/api'
 import { useToast } from 'vue-toastification'
+import { useRouter } from 'vue-router'
+import DataTable from '../components/DataTable.vue'
 
 const toast = useToast()
+const router = useRouter()
 const clients = ref(null)
 const searchBy = ref('')
 const firstName = ref('')
@@ -112,6 +97,24 @@ const lastName = ref('')
 const phoneNumber = ref('')
 const hoverId = ref(null)
 
+//F3: Columns used by the reusable client table component to display the list of clients
+const columns = [
+  {
+    label: 'Name',
+    field: 'firstName',
+    render: (value, row) => `${row.firstName} ${row.lastName}`
+  },
+  {
+    label: 'Phone Number',
+    field: 'phoneNumber',
+    render: (value, row) => row.phoneNumber?.primary ?? ''
+  },
+  {
+    label: 'City',
+    field: 'address',
+    render: (value, row) => row.address?.city ?? ''
+  }
+]
 onMounted(() => {
   loadData()
 })
@@ -160,5 +163,13 @@ async function handleSubmitForm(){
       }
     }
   }
+}
+
+// F3: Open client details when a table row is clicked.
+function openClient(client){
+  router.push({
+    name: 'clientdetails',
+    params: { id: client._id }
+  })
 }
 </script>
