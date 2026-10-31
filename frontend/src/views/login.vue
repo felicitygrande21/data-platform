@@ -31,22 +31,14 @@
     </div>
 </template>
 
-<script>
-  import { useLoggedInUserStore } from "../store/loggedInUser";
-
-  export default {
-    data() {
-      return {
-        username: "",
-        password: "",
-      }
-    },
-    setup() {
-      const store = useLoggedInUserStore();
-      return {
-        store
-      }
-    }
-  }
+// Migrated from Options API to Composition API using script setup.
+// Replaced data() with ref() for username and password.
+// Uses the Pinia store for user authentication.
+<script setup>
+import { ref } from 'vue'
+import { useLoggedInUserStore } from '../store/loggedInUser'
+const store = useLoggedInUserStore()
+const username = ref('')
+const password = ref('')
 </script>
 
