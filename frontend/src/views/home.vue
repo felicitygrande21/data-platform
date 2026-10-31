@@ -124,109 +124,100 @@
   </main>
 </template>
 
-<script>
+<script setup>
+import { ref, onMounted } from 'vue'
 import AttendanceChart from '../components/barChart.vue'
 import ZipChart from '../components/donutZipChart.vue'
-import { getAttendance, getClientsByZipCode } from '../api/api'
+import { getAttendnace, getClientsByZipCode } from '../api/api'
 
-export default {
-  components: {
-    AttendanceChart,
-    ZipChart,
-  },
-  data() {
-    return {
-      recentEvents: [],
-      zips: [],
-      labels: [],
-      chartData: [],
-      zipLabels: [],
-      zipChartData: [],
-      loading: false,
-      error: null,
-      zipLoading: false,
-      zipError: null
+const recentEvents = ref ([])
+const zips = ref ([])
+const labels = ref([])
+const chartData = ref([])
+const zipLabels = ref([])
+const zipChartData = ref([])
+const loading = ref(false)
+const error = ref(null)
+const zipLoading = ref(false)
+const zipError = ref(null)
+
+//Load dashboard data
+onMounted(() => {
+  getAttendanceData()
+  getZipData()
+})
+//Get event attendance data
+async function getAttendanceData(){
+  error.value = null
+  loading.value = true
+  try{
+    const attendance = await getAttendnace()
+    recentEvents.value = attendance
+    labels.value = attendance.map(
+      (item) => `${item.name} (${formatDate(item.date)})`
+    )
+  } catch (err) {
+    if (err.response) {
+      error.value = {
+        title: 'Server Response',
+        message: err.message
+      }
+    } else if (err.request) {
+      error.value = {
+        title: 'Unable to Reach Server',
+        message: err.message
+      }
+    } else {
+      error.value = {
+        title: 'Application Error',
+        message: err.message
+      }
     }
-  },
-  mounted() {
-    this.getAttendanceData()
-    this.getZipData()
-  },
-  methods: {
-    async getAttendanceData() {
-      try {
-        this.error = null
-        this.loading = true
-        
-        const attendance = await getAttendance();
-        this.recentEvents = attendance;
-        this.labels = attendance.map(
-          (item) => `${item.name} (${this.formatDate(item.date)})`
-        )
-        this.chartData = attendance.map((item) => item.attendees.length)
-      } catch (err) {
-        if (err.response) {
-          // client received an error response (5xx, 4xx)
-          this.error = {
-            title: 'Server Response',
-            message: err.message
-          }
-        } else if (err.request) {
-          // client never received a response, or request never left
-          this.error = {
-            title: 'Unable to Reach Server',
-            message: err.message
-          }
-        } else {
-          // There's probably an error in your code
-          this.error = {
-            title: 'Application Error',
-            message: err.message
-          }
-        }
-      }
-      this.loading = false
-    },
-    async getZipData() {
-      try {
-        this.zipError = null
-        this.zipLoading = true
-        
-        const zipdata = await getClientsByZipCode();
-        this.zips = zipdata;
-        this.zipLabels = zipdata.map((item) => item._id)
-        this.zipChartData = zipdata.map((item) => item.count)
-      } catch (err) {
-        if (err.response) {
-          // client received an error response (5xx, 4xx)
-          this.zipError = {
-            title: 'Server Response',
-            message: err.message
-          }
-        } else if (err.request) {
-          // client never received a response, or request never left
-          this.zipError = {
-            title: 'Unable to Reach Server',
-            message: err.message
-          }
-        } else {
-          // There's probably an error in your code
-          this.zipError = {
-            title: 'Application Error',
-            message: err.message
-          }
-        }
-      }
-      this.zipLoading = false
-    },
-    // method called to format the event date
-    formatDate(date) {
-      const isoDate = new Date(date);
-      const year = isoDate.getUTCFullYear();
-      const month = String(isoDate.getUTCMonth() + 1).padStart(2, '0');
-      const day = String(isoDate.getUTCDate()).padStart(2, '0');
-      return `${month}/${day}/${year}`;
-    },
+  } finally {
+    loading.value = false
   }
+}
+
+// Get clients grouped by ZIP code
+async function getZipData() {
+  zipError.value = null
+  zipLoading.value = true
+
+  try {
+    const zipdata = await getClientsByZipCode()
+
+    zips.value = zipdata
+    zipLabels.value = zipdata.map((item) => item._id)
+    zipChartData.value = zipdata.map((item) => item.count)
+  } catch (err) {
+    if (err.response) {
+      zipError.value = {
+        title: 'Server Response',
+        message: err.message
+      }
+    } else if (err.request) {
+      zipError.value = {
+        title: 'Unable to Reach Server',
+        message: err.message
+      }
+    } else {
+      zipError.value = {
+        title: 'Application Error',
+        message: err.message
+      }
+    }
+  } finally {
+    zipLoading.value = false
+  }
+}
+
+// Format event date
+function formatDate(date) {
+  const isoDate = new Date(date)
+  const year = isoDate.getUTCFullYear()
+  const month = String(isoDate.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(isoDate.getUTCDate()).padStart(2, '0')
+
+  return `${month}/${day}/${year}`
 }
 </script>
