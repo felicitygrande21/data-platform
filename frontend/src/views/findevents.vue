@@ -81,25 +81,13 @@
           {{ query ? 'No events match your search.' : 'No events have been created yet.' }}
         </p>
 
-        <!--Table showing List of Events (to be replaced by the shared DataTable in F3)-->
-        <table v-else class="min-w-full shadow-md rounded">
-          <thead class="bg-gray-50 text-xl">
-            <tr>
-              <th class="p-4 text-left">Event Name</th>
-              <th class="p-4 text-left">Event Date</th>
-              <th class="p-4 text-left">Event Address</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-300">
-            <tr @click="openEvent(event._id)" v-for="event in events" :key="event._id" class="cursor-pointer"
-              :class="{ 'hoverRow': hoverId === event._id }" @mouseenter="hoverId = event._id"
-              @mouseleave="hoverId = null">
-              <td class="p-2 text-left">{{ event.name }}</td>
-              <td class="p-2 text-left">{{ formatDate(event.date) }}</td>
-              <td class="p-2 text-left">{{ event.address?.line1 }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <!-- F3: Reusable DataTable component for event list -->
+        <DataTable
+          v-else
+          :columns="columns"
+          :rows="events ?? []"
+          @row-click="row => openEvent(row._id)"
+        />
       </div>
     </div>
   </main>
@@ -118,15 +106,30 @@ import { useRouter } from 'vue-router'
 import { getEvents, searchEvents } from '../api/api'
 import { useApi } from '../composables/useApi'
 import { formatDate } from '../utils/formatDate'
+import DataTable from '../components/DataTable.vue'
 
 const router = useRouter()
-
+//F3: Columns for the DataTable component
+const columns = [
+  {
+    label: 'Event Name',
+    field: 'name'
+  },
+  {
+    label: 'Event Date',
+    field: 'data',
+    render: (value) => formatDate(value)
+  },
+  {
+    label: 'Event Address',
+    field: 'address',
+    render: (value, row) => row.address?.line1 ?? ''
+  }
+]
 // Search form fields
 const searchBy = ref(null)
 const name = ref(null)
 const eventDate = ref(null)
-// ID of the row the mouse is over (to highlight it)
-const hoverId = ref(null)
 
 // The active search. null means "show all events".
 // Retry re-runs whatever query is active, so a failed search retries the search.
