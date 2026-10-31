@@ -90,8 +90,6 @@
 </template>
 
 <script setup>
-
-<script setup>
 import { ref, onMounted } from 'vue'
 import { useLoggedInUserStore } from './store/loggedInUser'
 import { getOrgName } from './api/api'
