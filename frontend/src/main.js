@@ -22,7 +22,13 @@ app.use(pinia)
 app.use(router);
 
 const options = {
-  position: 'bottom-right'
+  position: 'bottom-right',
+  // If a view passes an Error object to toast.error(), show its readable
+  // message (set by the Axios interceptor) instead of a blank toast.
+  filterBeforeCreate: (toast) => {
+    if (toast.content instanceof Error) toast.content = toast.content.message;
+    return toast;
+  }
 };
 app.use(Toast, options);
 app.mount("#app");
