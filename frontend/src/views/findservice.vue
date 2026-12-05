@@ -81,23 +81,13 @@
           {{ query ? 'No services match your search.' : 'No services have been added yet.' }}
         </p>
 
-        <!--List of Services table (to be replaced by the shared DataTable in F3)-->
-        <table v-else class="min-w-full shadow-md rounded">
-          <thead class="bg-gray-50 text-xl">
-            <tr>
-              <th class="p-4 text-left" style="width: 25%;">Service Name</th>
-              <th class="p-4 text-left" style="width: 75%;">Service Description</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-300">
-            <tr @click="openService(service._id)" v-for="service in services" :key="service._id"
-              class="cursor-pointer" :class="{ 'hoverRow': hoverId === service._id }"
-              @mouseenter="hoverId = service._id" @mouseleave="hoverId = null">
-              <td class="p-4 text-left">{{ service.name }}</td>
-              <td class="p-4 text-left text-sm">{{ service.description }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <!-- F3: Reusable DataTable for service lists-->
+        <DataTable
+          v-else
+          :columns="columns"
+          :rows="services ?? []"
+          @row-click="row => openService(row._id)"
+        />
       </div>
     </div>
   </main>
@@ -114,15 +104,24 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getServices, searchServices } from '../api/api'
 import { useApi } from '../composables/useApi'
+import DataTable from '../components/DataTable.vue'
 
 const router = useRouter()
-
+// F3: Columns for the reusable service table.
+const columns = [
+  {
+    label: 'Service Name',
+    field: 'name'
+  },
+  {
+    label: 'Service Description',
+    field: 'description'
+  }
+]
 // Search form fields
 const searchBy = ref('')
 const name = ref('')
 const description = ref('')
-// ID of the row the mouse is over (to highlight it)
-const hoverId = ref(null)
 
 // The active search. null means "show all services".
 const query = ref(null)

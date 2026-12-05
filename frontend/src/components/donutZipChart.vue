@@ -4,45 +4,79 @@
   </div>
 </template>
 
-<script>
+
+// Migrated doughnut chart from Options API to Composition API.
+// Uses defineProps() for chart data and onMounted() to create the chart.
+// Added watch() for data updates and onBeforeUnmount() to destroy the chart.
+<script setup>
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Chart, registerables } from 'chart.js'
+
 Chart.register(...registerables)
-//define props (label and chartData)
-export default {
-  props: {
-    label: {
-      type: Array
+
+const props = defineProps({
+  label: {
+    type: Array,
+    default: () => []
+  },
+  chartData: {
+    type: Array,
+    default: () => []
+  }
+})
+
+const zipChart = ref(null)
+let chart = null
+
+function createChart() {
+  if (!zipChart.value) return
+
+  chart = new Chart(zipChart.value, {
+    type: 'doughnut',
+    data: {
+      labels: props.label,
+      datasets: [
+        {
+          borderWidth: 1,
+          data: props.chartData
+        }
+      ]
     },
-    chartData: {
-      type: Array
-    }
-  },
-  async mounted() { //uses the data to load the chart's values
-    await new Chart(this.$refs.zipChart, {
-      type: 'doughnut',
-      data: {
-        labels: this.label,
-        datasets: [
-          {
-            borderWidth: 1,
-            data: this.chartData // Update this line
-          }
-        ]
-      },
-      options: {
-        plugins: {
-          legend: {
-            display: false
-          },
-          title: {
-            display: true,
-            text: 'Clients by Zip Code'
-          }
+    options: {
+      plugins: {
+        legend: {
+          display: false
         },
-        responsive: true,
-        maintainAspectRatio: true
-      }
-    })
-  },
+        title: {
+          display: true,
+          text: 'Clients by Zip Code'
+        }
+      },
+      responsive: true,
+      maintainAspectRatio: true
+    }
+  })
 }
+
+onMounted(() => {
+  createChart()
+})
+
+watch(
+  () => [props.label, props.chartData],
+  () => {
+    if (chart) {
+      chart.data.labels = props.label
+      chart.data.datasets[0].data = props.chartData
+      chart.update()
+    }
+  }
+)
+
+onBeforeUnmount(() => {
+  if (chart) {
+    chart.destroy()
+    chart = null
+  }
+})
 </script>

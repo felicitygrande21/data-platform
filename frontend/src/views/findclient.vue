@@ -68,108 +68,108 @@
       </div>
       <!--Table showing list of Clients-->
       <div class="flex flex-col col-span-2">
-        <table class="min-w-full shadow-md rounded">
-          <thead class="bg-gray-50 text-xl">
-            <tr>
-              <th class="p-4 text-left">Name</th>
-              <th class="p-4 text-left">Phone number</th>
-              <th class="p-4 text-left">City</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-300">
-            <tr @click="$router.push({ name: 'clientdetails', params: { id: client._id } })" v-for="client in clients"
-              :key="client._id" class="cursor-pointer" :class="{ 'hoverRow': hoverId === client._id }"
-              @mouseenter="hoverId = client._id" @mouseleave="hoverId = null">
-              <td class="p-2 text-left">
-                {{ client.firstName + ' ' + client.lastName }}
-              </td>
-              <td class="p-2 text-left">
-                {{ client.phoneNumber.primary }}
-              </td>
-              <td class="p-2 text-left">{{ client.address.city }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable
+          :columns="columns"
+          :rows="clients ?? []"
+          @row-click="openClient"
+        />
       </div>
     </div>
   </main>
 </template>
 
-<script>
+<script setup>
+// Migrated from Options API to Composition API.
+// Replaced data() with ref() to manage client search information.
+// Replaced mounted() with onMounted() and methods with regular functions.
+import { ref, onMounted } from 'vue'
 import { getClients, searchClients } from '../api/api'
 import { useToast } from 'vue-toastification'
+import { useRouter } from 'vue-router'
+import DataTable from '../components/DataTable.vue'
 
-//Notifications
 const toast = useToast()
+const router = useRouter()
+const clients = ref(null)
+const searchBy = ref('')
+const firstName = ref('')
+const lastName = ref('')
+const phoneNumber = ref('')
+const hoverId = ref(null)
 
-export default {
-  data() {
-    return {
-      //variable to store all clients and their information for the organization
-      clients: null,
-      // Parameters for search to occur
-      searchBy: '',
-      firstName: '',
-      lastName: '',
-      phoneNumber: '',
-      // variable stores the ID of the row that the mouse is currently hovering over (to highlight the row red)
-      hoverId: null,
+//F3: Columns used by the reusable client table component to display the list of clients
+const columns = [
+  {
+    label: 'Name',
+    field: 'firstName',
+    render: (value, row) => `${row.firstName} ${row.lastName}`
+  },
+  {
+    label: 'Phone Number',
+    field: 'phoneNumber',
+    render: (value, row) => row.phoneNumber?.primary ?? ''
+  },
+  {
+    label: 'City',
+    field: 'address',
+    render: (value, row) => row.address?.city ?? ''
+  }
+]
+onMounted(() => {
+  loadData()
+})
+
+async function loadData(){
+  searchBy.value = ''
+  firstName.value = ''
+  lastName.value = ''
+  phoneNumber.value = ''
+
+  try{
+    const response = await getClients()
+    clients.value = response
+  } catch (error){
+    toast.error(error)
+  }
+}
+
+async function handleSubmitForm(){
+  if (searchBy.value === 'Client Name'){
+    if (firstName.value ||  lastName.value){
+      try{
+        const query = {
+          searchBy: 'name',
+          firstName: firstName.value,
+          lastName: lastName.value,
+        }
+        const response = await searchClients(query)
+        clients.value = response
+      } catch (error){
+        toast.error(error)
+      }
     }
-  },
-  mounted() {
-    // when component is mounted, load the data -
-    this.loadData()
-  },
-  methods: {
-    // method called when component is mounted
-    async loadData() {
-      // Resets all the variables
-      this.searchBy = ''
-      this.firstName = ''
-      this.lastName = ''
-      this.phoneNumber = ''
-
-      // get list of clients
+  } else if (searchBy.value === 'Client Number') {
+    if (phoneNumber.value) {
       try {
-        const response = await getClients();
-        this.clients = response;
+        const query = {
+          searchBy: 'number',
+          phoneNumber: phoneNumber.value,
+        }
+
+        const response = await searchClients(query)
+        clients.value = response
       } catch (error) {
         toast.error(error)
       }
-    },
-    // method called when user searches for clients
-    async handleSubmitForm() {
-      // if user searched by client name
-      if (this.searchBy === 'Client Name') {
-        if (this.firstName || this.lastName) {
-          try {
-            const query = {
-              searchBy: 'name',
-              firstName: this.firstName,
-              lastName: this.lastName,
-            }
-            const response = await searchClients(query)
-            this.clients = response;
-          } catch (error) {
-            toast.error(error)
-          }
-        }
-        // if user searches by client phone number
-      } else if (this.searchBy === 'Client Number') {
-        if (this.phoneNumber) {
-          try {
-            const query = {
-              searchBy: 'number',
-              phoneNumber: this.phoneNumber
-            }
-            const response = await searchClients(query)
-            this.clients = response;
-          } catch (error) {
-            toast.error(error)
-          }
-        }
-      }
-    },
-  },
+    }
+  }
+}
+
+// F3: Open client details when a table row is clicked.
+function openClient(client){
+  router.push({
+    name: 'clientdetails',
+    params: { id: client._id }
+  })
 }
 </script>
