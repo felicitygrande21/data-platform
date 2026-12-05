@@ -187,7 +187,8 @@ export const registerAttendee = async (eventId, clientId) => {
   const response = await apiClient.put('/events/register', {}, {
     params: { event: eventId, client: clientId }
   })
-  return response.data
+  // Backend returns { message: 'Registered' | 'Already registered' } (API-CONTRACT.MD)
+  return response.data?.message ?? response.data
 }
 
 // PUT remove attendee from event
@@ -195,7 +196,8 @@ export const deregisterAttendee = async (eventId, clientId) => {
   const response = await apiClient.put('/events/deregister', {}, {
     params: { event: eventId, client: clientId }
   })
-  return response.data
+  // Backend returns { message: 'Deregistered' | 'Not registered' } (API-CONTRACT.MD)
+  return response.data?.message ?? response.data
 }
 
 // DELETE event by ID
