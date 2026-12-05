@@ -1,7 +1,7 @@
 // This pinia store contains state with respect to whether a user is logged in 
 import { defineStore } from 'pinia'
 import { useToast } from 'vue-toastification'
-import { loginUser, logoutUser } from '../api/api' // import API calls
+import { loginUser, logoutUser, setAuthHeader } from '../api/api' // import API calls
 import jwt_decode from 'jwt-decode'; // import JSON Web Token decoder to decode the token into the user's information
 
 //Notifications
@@ -18,6 +18,24 @@ export const useLoggedInUserStore = defineStore({
     }
   },
   actions: {
+    // Restore the session from a saved token when the page is refreshed
+    restoreSession() {
+      const token = localStorage.getItem('authToken');
+      if (!token) return;
+      try {
+        const decoded = jwt_decode(token);
+        if (decoded.exp && decoded.exp * 1000 <= Date.now()) {
+          throw new Error('Token expired');
+        }
+        if (!decoded.role) {
+          throw new Error('Token has no role');
+        }
+        setAuthHeader(token);
+        this.$patch({ isLoggedIn: true, role: decoded.role, name: decoded.name });
+      } catch (error) {
+        logoutUser();
+      }
+    },
     async login(username, password) {
       try {
         const token = await loginUser(username, password);
