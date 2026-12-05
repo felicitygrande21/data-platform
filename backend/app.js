@@ -9,13 +9,18 @@ const cors = require('cors');
 // allow using a .env file
 require('dotenv').config(); //require the dotenv
 
+// fail fast if required settings are missing (CORS_ORIGIN must be set or CORS isn't limited)
+['JWT_SECRET', 'CORS_ORIGIN', 'MONGO_URL'].forEach((key) => {
+  if (!process.env[key]) throw new Error(`Missing required env var ${key}`);
+});
+
 // creates a new instance of express application
 const app = express();
 
-// add cors header to the server
+// add cors header to the server (only the configured frontend origin is allowed)
 app.use(
   cors({
-    origin: '*'
+    origin: process.env.CORS_ORIGIN
   })
 );
 
