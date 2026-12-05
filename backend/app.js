@@ -39,6 +39,15 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(morgan('dev'));
 
+// B2: public health check (no login). Reports whether the database is connected.
+app.get('/health', (req, res) => {
+  const dbConnected = mongoose.connection.readyState === 1;
+  res.status(dbConnected ? 200 : 503).json({
+    status: dbConnected ? 'ok' : 'error',
+    db: dbConnected ? 'connected' : 'disconnected'
+  });
+});
+
 // setup middle ware for routes
 app.use('/clients', require('./routes/clients'));
 app.use('/events', require('./routes/events'));
@@ -46,16 +55,44 @@ app.use('/org', require('./routes/org'));
 app.use('/services', require('./routes/services'));
 app.use('/users', require('./routes/users'));
 
-app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+// B2: unknown routes return JSON 404 instead of Express's HTML page
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not found' });
 });
 
-// error handler
-app.use(function (err, req, res, next) {
-  // logs error and error code to console
-  console.error(err.message, req);
-  if (!err.statusCode) {
-    err.statusCode = 500;
+// B2: central error handler. Every error leaves the API as { error: "message" }.
+// 400 for bad input, 404 for not found, 500 for anything unexpected.
+// Stack traces and raw Mongo errors are never sent to the client.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  let status = err.statusCode || err.status || 500;
+  let message = err.message;
+
+  if (err.name === 'ValidationError') {
+    // Mongoose schema validation failed, e.g. a required field is missing
+    status = 400;
+    message = Object.values(err.errors)
+      .map((e) => e.message)
+      .join(', ');
+  } else if (err.name === 'CastError') {
+    // Malformed id, e.g. /clients/id/abc
+    status = 400;
+    message = `Invalid ${err.path}`;
+  } else if (err.type === 'entity.parse.failed') {
+    // Request body is not valid JSON
+    status = 400;
+    message = 'Invalid JSON in request body';
   }
-  res.status(err.statusCode).send(err.message);
+
+  if (status >= 500) {
+    // Log the details on the server only, never the whole req object
+    console.error(`${req.method} ${req.originalUrl}:`, err.message);
+    message = 'Internal server error';
+  }
+
+  res.status(status).json({ error: message });
+});
+
+app.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
 });
