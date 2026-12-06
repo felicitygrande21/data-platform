@@ -46,7 +46,7 @@ Each app has its own `.env` file. These are not committed to GitHub; they are su
 | `PORT` | No | `3000` | Port the API listens on. Defaults to 3000. |
 | `ORG_ID` | Yes | `64e0380b3cc28d087655693b` | 24-character ObjectId of the organization this instance serves. Data from other orgs is never returned. |
 | `JWT_SECRET` | Yes | any long random string | Signs and verifies login tokens |
-| `CORS_ORIGIN` | Yes | `http://localhost:4173` | The frontend URL allowed to call the API |
+| `CORS_ORIGIN` | Yes | `http://localhost:4173,http://localhost:5173` | Frontend URLs allowed to call the API, separated by commas. 4173 is `npm run preview`, 5173 is `npm run dev`. |
 
 ### frontend/.env
 
@@ -87,7 +87,7 @@ npm run preview
 
 `npm run build` creates the production build in `frontend/dist`. `npm run preview` serves it at `http://localhost:4173`.
 
-For development with hot reload, use `npm run dev` instead (runs at `http://localhost:5173`; set `CORS_ORIGIN` to match).
+For development with hot reload, use `npm run dev` instead (runs at `http://localhost:5173`). Both ports are already allowed by `CORS_ORIGIN` in the provided `.env`.
 
 ## 6. Log in
 
