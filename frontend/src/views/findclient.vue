@@ -68,11 +68,34 @@
       </div>
       <!--Table showing list of Clients-->
       <div class="flex flex-col col-span-2">
+        <!-- F2: Loading state -->
+        <p v-if="loading" class="p-4 text-gray-600 italic" role="status">
+          Loading clients…
+        </p>
+
+        <!-- F2: Error state with retry -->
+        <div v-else-if="error"
+          class="p-4 rounded border border-red-300 bg-red-50 text-red-800"
+          role="alert">
+          <p class="font-semibold">
+            Couldn't load clients: {{ error }}
+          </p>
+          <button
+            class="mt-2 bg-red-700 text-white rounded"
+            type="button"
+            @click="execute()">
+            Retry
+          </button>
+        </div>
+
+        <!-- F3: Reusable DataTable for client list -->
         <DataTable
+          v-else
           :columns="columns"
           :rows="clients ?? []"
           @row-click="openClient"
         />
+
       </div>
     </div>
   </main>
@@ -84,18 +107,23 @@
 // Replaced mounted() with onMounted() and methods with regular functions.
 import { ref, onMounted } from 'vue'
 import { getClients, searchClients } from '../api/api'
-import { useToast } from 'vue-toastification'
 import { useRouter } from 'vue-router'
+import { useApi } from '../composables/useApi.js'
 import DataTable from '../components/DataTable.vue'
 
-const toast = useToast()
+
 const router = useRouter()
-const clients = ref(null)
 const searchBy = ref('')
 const firstName = ref('')
 const lastName = ref('')
 const phoneNumber = ref('')
 const hoverId = ref(null)
+// F2: Store the active search query
+const query = ref(null)
+//F2: Use shared API handling for client requests.
+const {data: clients, loading, error, execute } = useApi(() => 
+  query.value ? searchClients(query.value) : getClients()
+)
 
 //F3: Columns used by the reusable client table component to display the list of clients
 const columns = [
@@ -126,43 +154,32 @@ async function loadData(){
   phoneNumber.value = ''
 
   try{
-    const response = await getClients()
+    const response = await ggetClients()
     clients.value = response
-  } catch (error){
+  } catch (err) {
     toast.error(error)
   }
 }
-
-async function handleSubmitForm(){
-  if (searchBy.value === 'Client Name'){
-    if (firstName.value ||  lastName.value){
-      try{
-        const query = {
-          searchBy: 'name',
-          firstName: firstName.value,
-          lastName: lastName.value,
-        }
-        const response = await searchClients(query)
-        clients.value = response
-      } catch (error){
-        toast.error(error)
-      }
+//F2: Search clients using the shared API composable
+function handleSubmitForm() {
+  if (searchBy.value === 'Client Name' &&
+      (firstName.value || lastName.value)) {
+    query.value = {
+      searchBy: 'name',
+      firstName: firstName.value,
+      lastName: lastName.value
     }
-  } else if (searchBy.value === 'Client Number') {
-    if (phoneNumber.value) {
-      try {
-        const query = {
-          searchBy: 'number',
-          phoneNumber: phoneNumber.value,
-        }
-
-        const response = await searchClients(query)
-        clients.value = response
-      } catch (error) {
-        toast.error(error)
-      }
+  } else if (searchBy.value === 'Client Number' &&
+             phoneNumber.value) {
+    query.value = {
+      searchBy: 'number',
+      phoneNumber: phoneNumber.value
     }
+  } else {
+    return
   }
+
+  execute()
 }
 
 // F3: Open client details when a table row is clicked.
